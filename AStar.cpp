@@ -28,8 +28,11 @@
 #include <limits>
 #include <utility> // for pair
 #include <stack>   // for reconstructing the path
+#include <unordered_set>
+#include <unordered_map>
 
 using namespace std;
+#define INF 1e9
 
 // Graph representation using adjacency list
 class Graph {
@@ -60,15 +63,76 @@ public:
         // Your implementation goes here
         
         // 1. Create a priority queue for vertices being processed
+        priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> openSet; //pair<distance, city>
+        unordered_set<int> closedSet;
+
         // 2. Create arrays for g_score (actual distance from start)
         //    and f_score (g_score + heuristic)
         // 3. Initialize all g_scores as INFINITE and src g_score as 0
+        vector<int> gScore(V, INF);
+        vector<int> fScore(V, INF);
+        vector<int> from(V, -1);
+
+        gScore[src] = 0;
+        fScore[src] = heuristic[src];
+        openSet.push({fScore[src], src});
         // 4. Process vertices in order of their f_score (not just distance)
+        while(!openSet.empty())
+        {
+            int current = openSet.top().second;
+            int currentfScore = openSet.top().first;
+            openSet.pop();
+
+            if(fScore[current] < currentfScore) continue;
+            if(current == dest) break;
+            closedSet.insert(current);
+
+            for(auto& edge : adj[current])
+            {
+                int next = edge.first;
+                int weight = edge.second;
+
+                int gNext = gScore[current] + weight;
+                if(gNext < gScore[next])
+                {
+                    gScore[next] = gNext;
+                    fScore[next] = gScore[next] + heuristic[next];
+                    from[next] = current;
+                    // if(closedSet.find(next) == closedSet.end())
+                    // {
+                    openSet.push({fScore[next], next});
+                    // }
+                }
+            }
+        }
         // 5. Reconstruct and print the shortest path from src to dest
+        if(gScore[dest] == INF) cout << "No path exists from " << src << " to " << dest << endl;
+        else
+        {
+            stack<int> path;
+            cout << "Shortest travel time: " << gScore[dest] << " hours" << endl;
+            cout << "Shortest travel time: " << fScore[dest] << " hours" << endl;
+            cout << "Shortest path from " << src << " to " << dest << ": ";
+            int current = dest;
+            while(current != -1)
+            {
+                path.push(current);
+                current = from[current];
+            }
+            while(!path.empty())
+            {
+                cout << path.top() << '(' << gScore[path.top()] << ')';
+                path.pop();
+                if(!path.empty()) cout << " -> ";
+            }
+            cout << endl;
+        }
     }
 };
 
 int main() {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(0);
     // Create graph with 6 cities (labeled 0 to 5)
     Graph g(6);
     
